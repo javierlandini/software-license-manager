@@ -30,7 +30,22 @@ User (role: admin | support | customer) 1─* License, 1─* Order
 - **Order**: `amount_cents` + `currency`, unique `external_reference` (payment provider id).
 
 Enums live in `app/Enums/` (string-backed): `LicenseType`, `LicenseStatus`, `LicenseEventType`,
-`OrderStatus`, `BillingInterval`, `UserRole`.
+`OrderStatus`, `BillingInterval`, `UserRole`, `InvalidReason` (not persisted: why a license is invalid).
+
+## Folder structure
+
+Approved for the backlog; create each folder only when an issue needs it.
+
+- `app/Licensing`: license-type strategies (`LicenseTypeStrategy`, `LicenseValidity`), the
+  strategy factory and domain actions. Classes here never call `now()`: the instant comes in
+  as a `CarbonImmutable $at` parameter.
+- `app/Repositories`: query objects over the models.
+- `app/Policies`: authorization policies.
+- `app/Http/Resources`: Eloquent API resources (JSON output).
+- `app/Http/Requests`: form requests (input validation).
+
+Every `LicenseTypeStrategy` must be added to `tests/Datasets/LicenseTypeStrategies.php` so it runs
+the contract suite in `tests/Feature/Licensing/LicenseTypeStrategyContractTest.php`.
 
 ## Stack
 
