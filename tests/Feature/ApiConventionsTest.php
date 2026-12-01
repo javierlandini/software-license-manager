@@ -1,7 +1,7 @@
 <?php
 
+use App\Exceptions\ApiException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -67,10 +67,7 @@ test('a generic conflict returns 409 with the conflict code', function () {
 
 test('a domain conflict keeps its own stable code', function () {
     defineTestApiRoute('post', '_test/domain-conflict', function () {
-        throw new HttpResponseException(response()->json([
-            'message' => 'This machine is already activated for the license.',
-            'code' => 'machine_already_activated',
-        ], 409));
+        throw new ApiException('machine_already_activated', 'This machine is already activated for the license.');
     });
 
     $this->postJson('/api/v1/_test/domain-conflict')
@@ -79,6 +76,17 @@ test('a domain conflict keeps its own stable code', function () {
             'message' => 'This machine is already activated for the license.',
             'code' => 'machine_already_activated',
         ]);
+});
+
+test('an api exception outside the api keeps its status with the default rendering', function () {
+    Route::get('_test/domain-conflict', function () {
+        throw new ApiException('machine_already_activated', 'This machine is already activated for the license.');
+    });
+
+    $this->getJson('/_test/domain-conflict')
+        ->assertConflict()
+        ->assertJsonPath('message', 'This machine is already activated for the license.')
+        ->assertJsonMissingPath('code');
 });
 
 test('json errors outside the api do not get an error code', function () {

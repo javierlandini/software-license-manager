@@ -130,8 +130,11 @@ Seeder creates `admin@example.com`, `support@example.com`, 5 customers, 2 produc
   - 422 validation → `validation_failed`; 401 → `unauthenticated`;
   - any other status → snake-cased status text (`not_found`, `forbidden`, `method_not_allowed`,
     `conflict`, `too_many_requests`, `internal_server_error`…). Unknown routes → 404 `not_found`.
-  - **409 domain conflicts** must render their own stable code (e.g. `machine_already_activated`),
-    which the hook keeps; codes are part of the public contract — never rename one once shipped.
+  - **Domain errors** (e.g. 409 conflicts) throw `App\Exceptions\ApiException` with a stable code:
+    `throw new ApiException('machine_already_activated', 'This machine is already activated.')`
+    (status defaults to 409; pass a third argument for another). It renders
+    `{"message", "code"}` under `api/*` and the hook keeps its code. Codes are part of the public
+    contract — never rename one once shipped.
 - **Pagination:** list endpoints return a paginated Eloquent API Resource collection
   (`Model::query()->paginate($perPage)->toResourceCollection()`), i.e. Laravel's standard
   `{"data": [...], "links": {first, last, prev, next}, "meta": {current_page, from, last_page,
