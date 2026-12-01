@@ -1,5 +1,8 @@
 <?php
 
+use App\Enums\LicenseType;
+use App\Models\License;
+use Database\Factories\LicenseFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -47,4 +50,16 @@ expect()->extend('toBeOne', function () {
 function something()
 {
     // ..
+}
+
+/**
+ * The factory state that builds a currently valid license of the given type.
+ */
+function licenseFactoryFor(LicenseType $type): LicenseFactory
+{
+    return match ($type) {
+        LicenseType::Perpetual => License::factory()->perpetual(),
+        LicenseType::Subscription => License::factory()->subscription(),
+        LicenseType::Trial => License::factory()->trial(),
+    };
 }

@@ -18,6 +18,9 @@ class LicenseFactory extends Factory
     /**
      * Define the model's default state.
      *
+     * max_activations is copied from the plan. With withoutParents() there is no plan, so it
+     * falls back to the PlanFactory range and make() runs no query.
+     *
      * @return array<string, mixed>
      */
     public function definition(): array
@@ -29,7 +32,9 @@ class LicenseFactory extends Factory
             'key' => static::generateKey(),
             'type' => LicenseType::Perpetual,
             'status' => LicenseStatus::Active,
-            'max_activations' => fn (array $attributes) => Plan::find($attributes['plan_id'])->max_activations,
+            'max_activations' => fn (array $attributes) => $attributes['plan_id'] === null
+                ? fake()->numberBetween(1, 5)
+                : Plan::find($attributes['plan_id'])->max_activations,
             'starts_at' => now(),
             'expires_at' => null,
             'updates_until' => now()->addYear(),
@@ -92,6 +97,16 @@ class LicenseFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'status' => LicenseStatus::Suspended,
+        ]);
+    }
+
+    /**
+     * Indicate that the license has been revoked.
+     */
+    public function revoked(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'status' => LicenseStatus::Revoked,
         ]);
     }
 
