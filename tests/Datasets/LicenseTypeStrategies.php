@@ -9,7 +9,8 @@ use Tests\Support\Licensing\WindowedTestStrategy;
  * (tests/Feature/Licensing/LicenseTypeStrategyContractTest.php).
  *
  * Each entry is the strategy (a closure, resolved per test) and the license type it handles;
- * the contract builds its licenses with makeLicense() from that type's factory state.
+ * the contract makes its licenses from that type's factory state (licenseFactoryFor() in
+ * tests/Pest.php) with withoutParents(), so no query runs.
  */
 dataset('license type strategies', [
     'test-only windowed strategy' => [fn (): LicenseTypeStrategy => new WindowedTestStrategy, LicenseType::Subscription],

@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 | Rules every license-type strategy must follow. Strategies plug in through the
 | "license type strategies" dataset (tests/Datasets/LicenseTypeStrategies.php). The clock is
 | frozen at $this->at so the type's factory state builds a license that is valid at that instant.
+| Licenses are made with withoutParents(), so no user or plan is created and no query runs.
 |
 */
 
@@ -26,14 +27,14 @@ beforeEach(function () {
 });
 
 test('a license of the strategy type is valid inside its window', function (LicenseTypeStrategy $strategy, LicenseType $type) {
-    $validity = $strategy->validate(makeLicense(licenseFactoryFor($type)), $this->at);
+    $validity = $strategy->validate(licenseFactoryFor($type)->withoutParents()->make(), $this->at);
 
     expect($validity->valid)->toBeTrue()
         ->and($validity->reason)->toBeNull();
 })->with('license type strategies');
 
 test('a revoked license is never valid whatever the type', function (LicenseTypeStrategy $strategy, LicenseType $type, string $moment) {
-    $license = makeLicense(licenseFactoryFor($type), ['status' => LicenseStatus::Revoked]);
+    $license = licenseFactoryFor($type)->revoked()->withoutParents()->make();
 
     $validity = $strategy->validate($license, $this->at->modify($moment));
 
@@ -47,7 +48,7 @@ test('a revoked license is never valid whatever the type', function (LicenseType
 ]);
 
 test('a suspended license is never valid whatever the type', function (LicenseTypeStrategy $strategy, LicenseType $type, string $moment) {
-    $license = makeLicense(licenseFactoryFor($type)->suspended());
+    $license = licenseFactoryFor($type)->suspended()->withoutParents()->make();
 
     $validity = $strategy->validate($license, $this->at->modify($moment));
 
@@ -64,18 +65,18 @@ test('status reasons take precedence over date reasons', function (LicenseTypeSt
     $pastDates = ['starts_at' => $this->at->subMonths(2), 'expires_at' => $this->at->subMonth()];
     $futureStart = ['starts_at' => $this->at->addDay()];
 
-    expect($strategy->validate(makeLicense(licenseFactoryFor($type), ['status' => LicenseStatus::Revoked, ...$pastDates]), $this->at)->reason)
+    expect($strategy->validate(licenseFactoryFor($type)->revoked()->withoutParents()->make($pastDates), $this->at)->reason)
         ->toBe(InvalidReason::Revoked)
-        ->and($strategy->validate(makeLicense(licenseFactoryFor($type)->suspended(), $pastDates), $this->at)->reason)
+        ->and($strategy->validate(licenseFactoryFor($type)->suspended()->withoutParents()->make($pastDates), $this->at)->reason)
         ->toBe(InvalidReason::Suspended)
-        ->and($strategy->validate(makeLicense(licenseFactoryFor($type)->suspended(), $futureStart), $this->at)->reason)
+        ->and($strategy->validate(licenseFactoryFor($type)->suspended()->withoutParents()->make($futureStart), $this->at)->reason)
         ->toBe(InvalidReason::Suspended)
-        ->and($strategy->validate(makeLicense(licenseFactoryFor($type)->expired(), $futureStart), $this->at)->reason)
+        ->and($strategy->validate(licenseFactoryFor($type)->expired()->withoutParents()->make($futureStart), $this->at)->reason)
         ->toBe(InvalidReason::Expired);
 })->with('license type strategies');
 
 test('an expired status is reported as expired even before expires_at', function (LicenseTypeStrategy $strategy, LicenseType $type) {
-    $license = makeLicense(licenseFactoryFor($type), ['status' => LicenseStatus::Expired]);
+    $license = licenseFactoryFor($type)->withoutParents()->make(['status' => LicenseStatus::Expired]);
 
     $validity = $strategy->validate($license, $this->at);
 
@@ -84,14 +85,14 @@ test('an expired status is reported as expired even before expires_at', function
 })->with('license type strategies');
 
 test('a license is not started before starts_at and started at starts_at', function (LicenseTypeStrategy $strategy, LicenseType $type) {
-    $license = makeLicense(licenseFactoryFor($type), ['starts_at' => $this->at]);
+    $license = licenseFactoryFor($type)->withoutParents()->make(['starts_at' => $this->at]);
 
     expect($strategy->validate($license, $this->at->subSecond())->reason)->toBe(InvalidReason::NotStarted)
         ->and($strategy->validate($license, $this->at)->valid)->toBeTrue();
 })->with('license type strategies');
 
 test('a license with an expiration is expired from the exact expires_at instant', function (LicenseTypeStrategy $strategy, LicenseType $type) {
-    $license = makeLicense(licenseFactoryFor($type));
+    $license = licenseFactoryFor($type)->withoutParents()->make();
 
     if ($license->expires_at === null) {
         $this->markTestSkipped("{$type->value} licenses have no expiration.");
@@ -105,21 +106,21 @@ test('a license with an expiration is expired from the exact expires_at instant'
 })->with('license type strategies');
 
 test('updates are included until updates_until exclusive', function (LicenseTypeStrategy $strategy, LicenseType $type) {
-    $license = makeLicense(licenseFactoryFor($type), ['updates_until' => $this->at->addSecond()]);
+    $license = licenseFactoryFor($type)->withoutParents()->make(['updates_until' => $this->at->addSecond()]);
 
     expect($strategy->includesUpdatesOn($license, $this->at))->toBeTrue()
         ->and($strategy->includesUpdatesOn($license, $this->at->addSecond()))->toBeFalse();
 })->with('license type strategies');
 
 test('a null updates_until means updates follow validity', function (LicenseTypeStrategy $strategy, LicenseType $type) {
-    $license = makeLicense(licenseFactoryFor($type), ['updates_until' => null]);
+    $license = licenseFactoryFor($type)->withoutParents()->make(['updates_until' => null]);
 
     expect($strategy->includesUpdatesOn($license, $this->at))->toBeTrue()
         ->and($strategy->includesUpdatesOn($license, $this->at->subYear()))->toBeFalse();
 })->with('license type strategies');
 
 test('the result depends on the given instant not on the clock', function (LicenseTypeStrategy $strategy, LicenseType $type) {
-    $license = makeLicense(licenseFactoryFor($type), ['starts_at' => $this->at->addDay()]);
+    $license = licenseFactoryFor($type)->withoutParents()->make(['starts_at' => $this->at->addDay()]);
 
     $this->travelTo($this->at->addYears(5));
 

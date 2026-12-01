@@ -63,16 +63,3 @@ function licenseFactoryFor(LicenseType $type): LicenseFactory
         LicenseType::Trial => License::factory()->trial(),
     };
 }
-
-/**
- * Make (never persist) a license without touching the database.
- *
- * Parent factories (user, plan) are skipped and max_activations is given explicitly, because the
- * factory otherwise reads it from the plan with a query.
- *
- * @param  array<string, mixed>  $attributes
- */
-function makeLicense(LicenseFactory $factory, array $attributes = []): License
-{
-    return $factory->withoutParents()->make(['max_activations' => 1, ...$attributes]);
-}
