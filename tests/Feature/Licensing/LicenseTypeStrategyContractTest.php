@@ -108,12 +108,26 @@ test('a license with an expiration is expired from the exact expires_at instant'
 test('updates are included until updates_until exclusive', function (LicenseTypeStrategy $strategy, LicenseType $type) {
     $license = licenseFactoryFor($type)->withoutParents()->make(['updates_until' => $this->at->addSecond()]);
 
+    if (strategyNeverIncludesUpdates($strategy)) {
+        expect($strategy->includesUpdatesOn($license, $this->at))->toBeFalse()
+            ->and($strategy->includesUpdatesOn($license, $this->at->addSecond()))->toBeFalse();
+
+        return;
+    }
+
     expect($strategy->includesUpdatesOn($license, $this->at))->toBeTrue()
         ->and($strategy->includesUpdatesOn($license, $this->at->addSecond()))->toBeFalse();
 })->with('license type strategies');
 
 test('a null updates_until means updates follow validity', function (LicenseTypeStrategy $strategy, LicenseType $type) {
     $license = licenseFactoryFor($type)->withoutParents()->make(['updates_until' => null]);
+
+    if (strategyNeverIncludesUpdates($strategy)) {
+        expect($strategy->includesUpdatesOn($license, $this->at))->toBeFalse()
+            ->and($strategy->includesUpdatesOn($license, $this->at->subYear()))->toBeFalse();
+
+        return;
+    }
 
     expect($strategy->includesUpdatesOn($license, $this->at))->toBeTrue()
         ->and($strategy->includesUpdatesOn($license, $this->at->subYear()))->toBeFalse();
