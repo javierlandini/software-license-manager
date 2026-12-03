@@ -3,6 +3,7 @@
 use App\Enums\LicenseType;
 use App\Licensing\LicenseTypeStrategy;
 use App\Licensing\PerpetualStrategy;
+use App\Licensing\SubscriptionStrategy;
 use Tests\Support\Licensing\WindowedTestStrategy;
 
 /**
@@ -15,5 +16,6 @@ use Tests\Support\Licensing\WindowedTestStrategy;
  */
 dataset('license type strategies', [
     'test-only windowed strategy' => [fn (): LicenseTypeStrategy => new WindowedTestStrategy, LicenseType::Subscription],
+    'subscription' => [fn (): LicenseTypeStrategy => new SubscriptionStrategy, LicenseType::Subscription],
     'perpetual' => [fn (): LicenseTypeStrategy => new PerpetualStrategy, LicenseType::Perpetual],
 ]);
