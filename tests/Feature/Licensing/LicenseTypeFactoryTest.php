@@ -47,18 +47,39 @@ test('every license type maps to its expected strategy class', function () {
     expect(expectedStrategyClasses())->toHaveCount(count(LicenseType::cases()));
 });
 
-test('the subscription strategy from the factory has no grace period', function () {
+test('the subscription strategy has no grace period when the config key is unset', function () {
+    config(['licensing' => []]);
     $expiresAt = CarbonImmutable::parse('2026-02-01 00:00:00');
     $license = License::factory()->subscription()->withoutParents()->make([
         'starts_at' => $expiresAt->subMonth(),
         'expires_at' => $expiresAt,
     ]);
 
-    $strategy = (new LicenseTypeFactory)->for(LicenseType::Subscription);
+    $strategy = app(LicenseTypeFactory::class)->for(LicenseType::Subscription);
 
     expect($strategy->validate($license, $expiresAt->subSecond())->valid)->toBeTrue()
         ->and($strategy->validate($license, $expiresAt)->valid)->toBeFalse();
 });
+
+test('the configured grace days reach the subscription strategy', function () {
+    config(['licensing.subscription_grace_days' => 3]);
+    $expiresAt = CarbonImmutable::parse('2026-02-01 00:00:00');
+    $license = License::factory()->subscription()->withoutParents()->make([
+        'starts_at' => $expiresAt->subMonth(),
+        'expires_at' => $expiresAt,
+    ]);
+
+    $strategy = app(LicenseTypeFactory::class)->for(LicenseType::Subscription);
+
+    expect($strategy->validate($license, $expiresAt->addDays(3)->subSecond())->valid)->toBeTrue()
+        ->and($strategy->validate($license, $expiresAt->addDays(3))->valid)->toBeFalse();
+});
+
+test('a negative grace period is rejected by the subscription strategy', function () {
+    config(['licensing.subscription_grace_days' => -1]);
+
+    app(LicenseTypeFactory::class)->for(LicenseType::Subscription);
+})->throws(InvalidArgumentException::class);
 
 test('the container resolves the factory as a singleton', function () {
     expect(app()->isShared(LicenseTypeFactory::class))->toBeTrue()

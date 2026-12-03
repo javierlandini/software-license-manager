@@ -12,7 +12,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->singleton(LicenseTypeFactory::class);
+        $this->app->singleton(LicenseTypeFactory::class, fn (): LicenseTypeFactory => new LicenseTypeFactory(
+            (int) config('licensing.subscription_grace_days', 0),
+        ));
     }
 
     /**

@@ -17,6 +17,13 @@ use App\Enums\LicenseType;
 final class LicenseTypeFactory
 {
     /**
+     * @param  int  $subscriptionGraceDays  Grace days passed to SubscriptionStrategy (config
+     *                                      licensing.subscription_grace_days when resolved from
+     *                                      the container).
+     */
+    public function __construct(private int $subscriptionGraceDays = 0) {}
+
+    /**
      * The strategy for the given license type. Strategies are stateless, so a new instance is
      * returned on each call.
      */
@@ -24,7 +31,7 @@ final class LicenseTypeFactory
     {
         return match ($type) {
             LicenseType::Perpetual => new PerpetualStrategy,
-            LicenseType::Subscription => new SubscriptionStrategy,
+            LicenseType::Subscription => new SubscriptionStrategy($this->subscriptionGraceDays),
             LicenseType::Trial => new TrialStrategy,
         };
     }

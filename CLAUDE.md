@@ -48,6 +48,8 @@ Every `LicenseTypeStrategy` must be added to `tests/Datasets/LicenseTypeStrategi
 the contract suite in `tests/Feature/Licensing/LicenseTypeStrategyContractTest.php`.
 Adding a new license type touches only the `LicenseType` enum, the new strategy class and the
 `match` in `App\Licensing\LicenseTypeFactory::for()`, plus that one dataset line in the tests.
+The factory passes `config('licensing.subscription_grace_days')` (env `LICENSE_SUBSCRIPTION_GRACE_DAYS`,
+default 0) to `SubscriptionStrategy`.
 
 ## Stack
 
