@@ -26,8 +26,10 @@ Ready). Otherwise take every Ready item.
 
 ```bash
 gh project item-list 1 --owner javierlandini --format json --limit 200 \
-  | python3 -c 'import json,sys; [print(i["content"]["number"], "|", i["content"]["title"]) for i in json.load(sys.stdin)["items"] if i.get("status")=="Ready"]'
+  | python3 -c 'import json,sys; [print(i["content"]["number"], "|", i["id"], "|", i["content"]["title"]) for i in json.load(sys.stdin)["items"] if i.get("status")=="Ready"]'
 ```
+
+Keep each issue's project item id (the `PVTI_…` value): step 3 uses it to move the card.
 
 If it fails with `missing required scopes [read:project]`, stop. Ask the user to run
 `gh auth refresh -s read:project` themselves (it opens a browser), then retry. The project page
@@ -57,9 +59,27 @@ Run `git fetch --prune` and read each issue in full (`gh issue view <n>`). For e
 ## 3. Spawn the agents
 
 Send all `Agent` calls in **one message** (they run in parallel), each with
-`subagent_type: "general-purpose"`, `isolation: "worktree"`, `run_in_background: true`. Then
-tell the user, per issue, what the agent will do and what you told it about prior coverage and
-overlaps.
+`subagent_type: "general-purpose"`, `isolation: "worktree"`, `run_in_background: true`.
+
+Once the launches succeed, move each started issue's card to **In progress**. Do it only for
+issues whose agent actually started, not for issues you left out. Look the IDs up by name; don't
+hardcode them:
+
+```bash
+PROJECT_ID=$(gh project view 1 --owner javierlandini --format json | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
+read FIELD_ID OPTION_ID < <(gh project field-list 1 --owner javierlandini --format json \
+  | python3 -c 'import json,sys; f=[f for f in json.load(sys.stdin)["fields"] if f["name"]=="Status"][0]; print(f["id"], [o["id"] for o in f["options"] if o["name"]=="In progress"][0])')
+for ITEM_ID in <PVTI_… ids of the started issues>; do
+  gh project item-edit --project-id "$PROJECT_ID" --id "$ITEM_ID" --field-id "$FIELD_ID" --single-select-option-id "$OPTION_ID"
+done
+```
+
+If `item-edit` fails with a missing `project` scope, the token only has `read:project`. Don't
+block on it: the agents are already running. Ask the user to run `gh auth refresh -s project`
+themselves (it opens a browser), then retry the move. Never move cards to any other column.
+
+Then tell the user, per issue, what the agent will do and what you told it about prior coverage
+and overlaps, and which cards were moved to In progress.
 
 Brief template (fill in every `<…>`):
 
