@@ -33,6 +33,7 @@ interface LicenseTypeStrategy
      *
      * Requires a valid license. A null updates_until means no separate updates cutoff
      * (updates follow validity); otherwise updates are included until updates_until (exclusive).
+     * A type may instead never include updates (e.g. trials): then this is always false.
      */
     public function includesUpdatesOn(License $license, CarbonImmutable $at): bool;
 }
