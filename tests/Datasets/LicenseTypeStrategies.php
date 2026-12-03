@@ -2,8 +2,8 @@
 
 use App\Enums\LicenseType;
 use App\Licensing\LicenseTypeStrategy;
-use App\Licensing\SubscriptionStrategy;
 use App\Licensing\PerpetualStrategy;
+use App\Licensing\SubscriptionStrategy;
 use Tests\Support\Licensing\WindowedTestStrategy;
 
 /**
