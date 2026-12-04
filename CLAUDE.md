@@ -39,6 +39,7 @@ Approved for the backlog; create each folder only when an issue needs it.
 - `app/Licensing`: license-type strategies (`LicenseTypeStrategy`, `LicenseValidity`), the
   strategy factory and domain actions. Classes here never call `now()`: the instant comes in
   as a `CarbonImmutable $at` parameter.
+- `app/Events`: Laravel domain events (e.g. `LicenseEventRecorded`) that listeners subscribe to.
 - `app/Repositories`: query objects over the models.
 - `app/Policies`: authorization policies.
 - `app/Http/Resources`: Eloquent API resources (JSON output).
